@@ -13,6 +13,33 @@
 
 ---
 
+## System Architecture
+
+```text
+YouTube URL / 11-Char Video ID
+              │
+              ▼
+   [YouTube Transcript API] ────► Extracts EN / HI Captions
+              │
+              ▼
+[RecursiveCharacterTextSplitter] ► Chunk Size: 1200 | Overlap: 200
+              │
+              ▼
+[HuggingFace Multilingual Model] ► paraphrase-multilingual-MiniLM-L12-v2
+              │
+              ▼
+  [FAISS Vector Database] ───────► MMR Search (k=8, fetch_k=20)
+              │
+              ▼
+ [LangChain LCEL RAG Chain] ─────► Prompt + Context Grounding
+              │
+              ▼
+  [Multi-Model Fallback Pool] ───► Gemini ──► Groq ──► OpenRouter
+              │
+              ▼
+  [Streamlit Glassmorphic UI] ───► Real-Time Streaming Response
+  
+
 ## Tech Stack
 
 - **Frontend:** Streamlit (Custom Glassmorphic UI)
