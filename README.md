@@ -28,8 +28,8 @@
 ```text
 YT-RAG_SYSTEM_CHATBOT/
 ├── PROJECT/
-│   ├── app.py                  # Main Streamlit RAG web application
-│   └── YT_RAG_chatbot.ipynb    # Experimental Jupyter Notebook
+│   ├── app.py                  # Streamlit RAG web application
+│   └── YT_RAG_chatbot.ipynb    # MAIN SYSTEM
 ├── requirements.txt            # Project dependencies
 ├── .gitignore                  # Ignored files (.venv, .env, __pycache__)
 └── README.md                   # Project documentation
