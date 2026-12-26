@@ -22,8 +22,7 @@ load_dotenv()
 # 1. PAGE SETUP & POPPINS WHITE THEME
 # ==========================================
 st.set_page_config(
-    page_title="VidSense AI — YouTube RAG Intelligence",
-    page_icon="▶",
+    page_title="VidSense AI — Video Intelligence Platform",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -48,48 +47,22 @@ st.markdown(
 
         .block-container {
             max-width: 1160px;
-            padding-top: 1.75rem;
+            padding-top: 2rem;
             padding-bottom: 3.5rem;
         }
 
-        /* Restructured Brand Header */
+        /* Clean Header: Name Only in Poppins */
         .hero-header {
             background-color: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 16px;
-            padding: 1.35rem 1.8rem;
+            padding: 1.45rem 1.85rem;
             margin-bottom: 1.65rem;
             box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-        .brand-group {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            min-width: 260px;
-        }
-        .brand-logo-box {
-            width: 48px;
-            height: 48px;
-            min-width: 48px;
-            border-radius: 13px;
-            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
-        }
-        .brand-text-col {
-            display: flex;
-            flex-direction: column;
-            gap: 0.16rem;
         }
         .hero-title {
-            font-size: 1.45rem;
+            font-family: 'Poppins', sans-serif !important;
+            font-size: 1.6rem;
             font-weight: 700;
             color: #0f172a;
             margin: 0;
@@ -100,36 +73,15 @@ st.markdown(
             color: #2563eb;
         }
         .hero-subtitle {
-            font-size: 0.83rem;
+            font-family: 'Poppins', sans-serif !important;
+            font-size: 0.85rem;
             font-weight: 400;
             color: #64748b;
-            margin: 0;
-            line-height: 1.35;
-        }
-        .header-pills {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            flex-wrap: wrap;
-        }
-        .status-badge {
-            background-color: #eff6ff;
-            border: 1px solid #bfdbfe;
-            color: #1d4ed8;
-            font-size: 0.73rem;
-            font-weight: 600;
-            padding: 0.36rem 0.82rem;
-            border-radius: 999px;
-            letter-spacing: 0.02em;
-            white-space: nowrap;
-        }
-        .status-badge-neutral {
-            background-color: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: #475569;
+            margin: 0.28rem 0 0 0;
+            line-height: 1.4;
         }
 
-        /* Crisp White Cards */
+        /* White Cards */
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background-color: #ffffff !important;
             border: 1px solid #e2e8f0 !important;
@@ -154,13 +106,17 @@ st.markdown(
             border-bottom: 1px solid #f1f5f9;
         }
 
+        /* Hide "Press Enter to apply" text */
+        div[data-testid="InputInstructions"] {
+            display: none !important;
+        }
+
         /* Overlap-Proof Input Fields */
         div[data-testid="stTextInput"] label,
         div[data-testid="stTextArea"] label {
             font-size: 0.78rem !important;
             font-weight: 600 !important;
             color: #334155 !important;
-            margin-bottom: 0.32rem !important;
             letter-spacing: 0.01em;
         }
         div[data-testid="stTextInput"] div[data-baseweb="input"] {
@@ -189,9 +145,7 @@ st.markdown(
             color: #94a3b8 !important;
             font-size: 0.84rem !important;
             opacity: 1 !important;
-            transition: opacity 0.12s ease;
         }
-        /* Hide placeholder immediately when typing or pasting so it never overlaps */
         div[data-testid="stTextInput"] input:focus::placeholder,
         div[data-testid="stTextInput"] input:not(:placeholder-shown)::placeholder {
             opacity: 0 !important;
@@ -215,7 +169,6 @@ st.markdown(
             opacity: 0 !important;
         }
 
-        /* Primary & Secondary Buttons */
         div.stButton > button[kind="primary"] {
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
             color: #ffffff !important;
@@ -280,7 +233,7 @@ st.markdown(
 
 
 # ==========================================
-# 2. CORE RAG BACKEND (UNCHANGED)
+# 2. HELPER FUNCTIONS (CORE UNCHANGED)
 # ==========================================
 def get_api_key(key_name: str) -> str:
     """Reads API key from .env (local) or Streamlit Secrets (cloud)."""
@@ -339,6 +292,7 @@ def get_primary_gemini_llm(google_api_key: str, groq_api_key: str):
     """Uses Google Gemini as primary LLM, with active Groq models as automatic backup."""
     llm_candidates = []
 
+    # 1. Primary: Google Gemini Models (accepts AQ.Ab8... and AIza... keys)
     if google_api_key:
         gemini_models = [
             "gemini-3.5-flash-lite",
@@ -350,6 +304,7 @@ def get_primary_gemini_llm(google_api_key: str, groq_api_key: str):
                 ChatGoogleGenerativeAI(model=model_name, google_api_key=google_api_key)
             )
 
+    # 2. Backup: Active Groq Models (if Gemini hits quota or fails)
     if groq_api_key:
         preferred_groq = [
             "llama-3.1-8b-instant",
@@ -429,28 +384,13 @@ Question: {question}""",
 
 
 # ==========================================
-# 3. USER INTERFACE (VIDSENSE AI + CUSTOM SVG LOGO)
+# 3. USER INTERFACE (POPPINS WHITE THEME)
 # ==========================================
 st.markdown(
     """
     <div class="hero-header">
-        <div class="brand-group">
-            <div class="brand-logo-box">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="2.5" y="4" width="19" height="16" rx="4" stroke="white" stroke-width="2"/>
-                    <path d="M10 8.8L15.5 12L10 15.2V8.8Z" fill="white"/>
-                    <circle cx="19" cy="5" r="2.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1.2"/>
-                </svg>
-            </div>
-            <div class="brand-text-col">
-                <h1 class="hero-title">VidSense <span>AI</span></h1>
-                <p class="hero-subtitle">Intelligent YouTube RAG &amp; Grounded Video Q&amp;A Studio</p>
-            </div>
-        </div>
-        <div class="header-pills">
-            <span class="status-badge">Gemini 1M Context</span>
-            <span class="status-badge status-badge-neutral">EN · HI Bilingual</span>
-        </div>
+        <h1 class="hero-title">VidSense <span>AI</span></h1>
+        <p class="hero-subtitle">AI-Powered Video Intelligence &amp; Grounded Bilingual Q&amp;A</p>
     </div>
     """,
     unsafe_allow_html=True,
@@ -460,60 +400,60 @@ left_col, right_col = st.columns([1, 1.2], gap="large")
 
 with left_col:
     with st.container(border=True):
-        st.markdown('<div class="section-heading">1. Video &amp; Transcript Source</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-caption">Provide a YouTube URL or 11-character video ID to load content.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-heading">1. Source Configuration</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Enter a YouTube video URL or 11-character identifier to load transcript data.</div>', unsafe_allow_html=True)
 
         video_input = st.text_input(
             "YouTube Video URL or ID",
-            placeholder="Paste YouTube link or video ID...",
+            placeholder="Enter YouTube link or video ID...",
         )
         video_id = extract_video_id(video_input)
 
         if video_id:
             st.video(f"https://www.youtube.com/watch?v={video_id}")
 
-        with st.expander("Manual Transcript Fallback (Optional)"):
+        with st.expander("Manual Transcript Input (Optional Fallback)"):
             manual_transcript = st.text_area(
-                "Paste Transcript Text",
+                "Transcript Text",
                 height=120,
-                placeholder="Paste raw video captions here if automatic retrieval is unavailable...",
+                placeholder="Paste complete transcript text if automated extraction is unavailable...",
             )
 
 with right_col:
     with st.container(border=True):
-        st.markdown('<div class="section-heading">2. Grounded Analysis &amp; Q&amp;A</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-caption">Select a quick insight prompt or ask a custom question in English or Hindi.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-heading">2. Analytical Workspace</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Select an automated synthesis preset or submit a custom inquiry in English or Hindi.</div>', unsafe_allow_html=True)
 
         col1, col2, col3 = st.columns(3)
         with col1:
-            if st.button("Key Takeaways", type="secondary"):
-                st.session_state["user_question"] = "Extract the 3 most important takeaways from this video."
+            if st.button("Key Insights", type="secondary"):
+                st.session_state["user_question"] = "Identify and summarize the 3 most critical insights presented in this video."
         with col2:
             if st.button("Executive Summary", type="secondary"):
-                st.session_state["user_question"] = "Provide a concise executive summary of this video."
+                st.session_state["user_question"] = "Provide a concise, structured executive summary of this video."
         with col3:
-            if st.button("Hindi Summary", type="secondary"):
-                st.session_state["user_question"] = "इस वीडियो का मुख्य सारांश स्पष्ट और संक्षिप्त हिंदी में बताएं।"
+            if st.button("Hindi Overview", type="secondary"):
+                st.session_state["user_question"] = "इस वीडियो का मुख्य सारांश स्पष्ट और संक्षिप्त हिंदी में प्रस्तुत करें।"
 
         question = st.text_input(
-            "Your Question",
+            "Inquiry",
             value=st.session_state.get("user_question", ""),
-            placeholder="Ask a question about this video...",
+            placeholder="Enter your analytical question...",
         )
 
-        if st.button("Generate Insights", type="primary"):
+        if st.button("Synthesize Response", type="primary"):
             google_key = get_api_key("GOOGLE_API_KEY")
             groq_key = get_api_key("GROQ_API_KEY")
 
             if not (google_key or groq_key):
-                st.error("Missing API Key: Please add `GOOGLE_API_KEY` or `GROQ_API_KEY` in Streamlit Secrets or `.env`.")
+                st.error("Configuration Error: Please add `GOOGLE_API_KEY` or `GROQ_API_KEY` in Streamlit Secrets or `.env`.")
             elif not video_id and not manual_transcript.strip():
-                st.warning("Source Required: Please enter a valid YouTube link/ID or paste a transcript.")
+                st.warning("Source Required: Please provide a valid YouTube link/ID or paste a transcript.")
             elif not question.strip():
-                st.warning("Question Required: Please enter a question or select a quick insight button.")
+                st.warning("Inquiry Required: Please enter a question or select an analytical preset.")
             else:
                 try:
-                    with st.spinner("Indexing transcript and generating insights..."):
+                    with st.spinner("Indexing transcript and synthesizing grounded response..."):
                         chain = build_rag_chain(video_id, manual_transcript, google_key, groq_key)
                         answer = chain.invoke(question)
 
@@ -521,13 +461,13 @@ with right_col:
                     st.markdown(
                         f"""
                         <div class="answer-box">
-                            <div class="answer-label">Grounded Response</div>
+                            <div class="answer-label">Synthesized Insight</div>
                             <div>{safe_answer}</div>
                         </div>
                         """,
                         unsafe_allow_html=True,
                     )
                 except TranscriptsDisabled:
-                    st.error("Captions Unavailable: Subtitles are disabled for this YouTube video.")
+                    st.error("Transcript Unavailable: Captions are disabled for this video.")
                 except Exception as e:
                     st.error(f"Processing Error: {e}")
