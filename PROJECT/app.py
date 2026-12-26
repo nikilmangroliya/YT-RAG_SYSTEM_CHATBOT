@@ -115,6 +115,47 @@ def get_video_transcript(video_id: str) -> str:
     return " ".join(chunk.text for chunk in transcript_list)
 
 
+def get_active_groq_llm(groq_api_key: str):
+    """Automatically picks available chat models from your Groq account (never hits 404)."""
+    preferred_models = [
+        "llama-3.1-8b-instant",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "qwen/qwen3-32b",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+    ]
+    available_ids = []
+    try:
+        res = requests.get(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {groq_api_key}"},
+            timeout=10,
+        )
+        if res.status_code == 200:
+            all_ids = [m["id"] for m in res.json().get("data", [])]
+            # Filter out audio/whisper/guard/embedding models
+            chat_ids = [
+                mid for mid in all_ids
+                if not any(x in mid.lower() for x in ["whisper", "guard", "tts", "embed", "orpheus"])
+            ]
+            # Order preferred models first, followed by any other live chat models
+            available_ids = [m for m in preferred_models if m in chat_ids] + [
+                m for m in chat_ids if m not in preferred_models
+            ]
+    except Exception:
+        pass
+
+    if not available_ids:
+        available_ids = preferred_models
+
+    llm = ChatGroq(model=available_ids[0], api_key=groq_api_key)
+    if len(available_ids) > 1:
+        llm = llm.with_fallbacks(
+            [ChatGroq(model=m, api_key=groq_api_key) for m in available_ids[1:4]]
+        )
+    return llm
+
+
 def format_doc(retrieved_docs):
     return "\n\n".join(doc.page_content for doc in retrieved_docs)
 
@@ -138,8 +179,8 @@ def build_rag_chain(video_id: str, manual_text: str, groq_api_key: str):
     vector_store = FAISS.from_documents(chunks, get_embeddings())
     retriever = vector_store.as_retriever(search_type="mmr", search_kwargs={"k": 6, "fetch_k": 15})
 
-    # Step 4: Setup Groq LLM (Fast & Free)
-    llm = ChatGroq(model="llama-3.3-70b-versatile", api_key=groq_api_key)
+    # Step 4: Setup Active Groq LLM with Fallbacks
+    llm = get_active_groq_llm(groq_api_key)
 
     # Step 5: Prompt Template
     prompt = PromptTemplate(
@@ -169,7 +210,7 @@ Question: {question}""",
 # 3. USER INTERFACE (WHITE THEME)
 # ==========================================
 st.title("🎥 YouTube Video RAG Chatbot")
-st.caption("Ask questions or generate summaries from any YouTube video using Groq Llama 3.3 & FAISS.")
+st.caption("Ask questions or generate summaries from any YouTube video using Groq & FAISS.")
 
 left_col, right_col = st.columns([1, 1.2], gap="large")
 
