@@ -1,5 +1,6 @@
 import os
 import re
+import html
 import requests
 import streamlit as st
 from dotenv import load_dotenv
@@ -9,6 +10,7 @@ from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough, RunnableParallel
@@ -17,41 +19,201 @@ from langchain_core.output_parsers import StrOutputParser
 load_dotenv()
 
 # ==========================================
-# 1. PAGE SETUP & CLEAN WHITE THEME
+# 1. PAGE SETUP & POPPINS WHITE THEME
 # ==========================================
-st.set_page_config(page_title="YouTube RAG Chatbot", page_icon="🎥", layout="wide")
+st.set_page_config(
+    page_title="TranscriptIQ — AI Video Intelligence",
+    page_icon="IQ",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 st.markdown(
     """
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        html, body, [class*="css"], .stApp, button, input, textarea {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        }
+
         .stApp {
             background-color: #f8fafc;
             color: #0f172a;
         }
+
+        header[data-testid="stHeader"] {
+            background: transparent;
+        }
+
+        .block-container {
+            max-width: 1160px;
+            padding-top: 2rem;
+            padding-bottom: 3.5rem;
+        }
+
+        .hero-header {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.4rem 1.85rem;
+            margin-bottom: 1.65rem;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .brand-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .hero-title {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+        .hero-title span {
+            color: #2563eb;
+        }
+        .hero-subtitle {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #64748b;
+            margin-top: 0.22rem;
+        }
+        .status-badge {
+            background-color: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 0.38rem 0.85rem;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+        }
+
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background-color: #ffffff !important;
             border: 1px solid #e2e8f0 !important;
-            border-radius: 14px !important;
-            padding: 1.5rem !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04) !important;
+            border-radius: 16px !important;
+            padding: 1.5rem 1.65rem !important;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04) !important;
         }
+
+        .section-heading {
+            font-size: 1.02rem;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 0.2rem;
+            letter-spacing: -0.01em;
+        }
+        .section-caption {
+            font-size: 0.8rem;
+            font-weight: 400;
+            color: #64748b;
+            margin-bottom: 1.1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        div[data-testid="stTextInput"] label,
+        div[data-testid="stTextArea"] label {
+            font-size: 0.78rem !important;
+            font-weight: 600 !important;
+            color: #334155 !important;
+            letter-spacing: 0.01em;
+        }
+        div[data-testid="stTextInput"] input,
+        div[data-testid="stTextArea"] textarea {
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            color: #0f172a !important;
+            font-size: 0.9rem !important;
+            padding: 0.65rem 0.9rem !important;
+        }
+        div[data-testid="stTextInput"] input:focus,
+        div[data-testid="stTextArea"] textarea:focus {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+
         div.stButton > button[kind="primary"] {
-            background-color: #2563eb !important;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
             color: #ffffff !important;
-            border-radius: 8px !important;
+            border-radius: 10px !important;
             border: none !important;
             font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            padding: 0.65rem 1.2rem !important;
+            width: 100%;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24);
+            transition: all 0.15s ease;
+        }
+        div.stButton > button[kind="primary"]:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+        }
+
+        div.stButton > button[kind="secondary"] {
+            background-color: #f8fafc !important;
+            color: #334155 !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 9px !important;
+            font-size: 0.79rem !important;
+            font-weight: 500 !important;
+            padding: 0.45rem 0.65rem !important;
             width: 100%;
         }
+        div.stButton > button[kind="secondary"]:hover {
+            border-color: #2563eb !important;
+            color: #2563eb !important;
+            background-color: #eff6ff !important;
+        }
+
+        iframe {
+            border-radius: 12px !important;
+            border: 1px solid #e2e8f0 !important;
+        }
         .answer-box {
-            background-color: #eff6ff;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
             border-left: 4px solid #2563eb;
-            padding: 1rem 1.25rem;
-            border-radius: 8px;
+            padding: 1.2rem 1.35rem;
+            border-radius: 12px;
             color: #1e293b;
-            font-size: 1rem;
-            line-height: 1.6;
-            margin-top: 1rem;
+            font-size: 0.93rem;
+            font-weight: 400;
+            line-height: 1.72;
+            margin-top: 1.15rem;
+        }
+        .answer-label {
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #2563eb;
+            margin-bottom: 0.45rem;
         }
     </style>
     """,
@@ -108,52 +270,63 @@ def get_video_transcript(video_id: str) -> str:
             else:
                 last_err = f"Status {res.status_code}: {res.text}"
 
-        raise RuntimeError(f"Supadata could not fetch transcript ({last_err}). Use Manual Paste on the left.")
+        raise RuntimeError(f"Unable to retrieve transcript via Supadata ({last_err}). Please use the manual transcript option on the left.")
 
     # 2. Local YouTubeTranscriptApi fallback
     transcript_list = YouTubeTranscriptApi().fetch(video_id, languages=["en", "hi"])
     return " ".join(chunk.text for chunk in transcript_list)
 
 
-def get_active_groq_llm(groq_api_key: str):
-    """Automatically picks available chat models from your Groq account (never hits 404)."""
-    preferred_models = [
-        "llama-3.1-8b-instant",
-        "meta-llama/llama-4-scout-17b-16e-instruct",
-        "qwen/qwen3-32b",
-        "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b",
-    ]
-    available_ids = []
-    try:
-        res = requests.get(
-            "https://api.groq.com/openai/v1/models",
-            headers={"Authorization": f"Bearer {groq_api_key}"},
-            timeout=10,
-        )
-        if res.status_code == 200:
-            all_ids = [m["id"] for m in res.json().get("data", [])]
-            # Filter out audio/whisper/guard/embedding models
-            chat_ids = [
-                mid for mid in all_ids
-                if not any(x in mid.lower() for x in ["whisper", "guard", "tts", "embed", "orpheus"])
-            ]
-            # Order preferred models first, followed by any other live chat models
-            available_ids = [m for m in preferred_models if m in chat_ids] + [
-                m for m in chat_ids if m not in preferred_models
-            ]
-    except Exception:
-        pass
+def get_primary_gemini_llm(google_api_key: str, groq_api_key: str):
+    """Uses Google Gemini as primary LLM, with active Groq models as automatic backup."""
+    llm_candidates = []
 
-    if not available_ids:
-        available_ids = preferred_models
+    # 1. Primary: Google Gemini Models (accepts AQ.Ab8... and AIza... keys)
+    if google_api_key:
+        gemini_models = [
+            "gemini-3.5-flash-lite",
+            "gemini-3.8-flash",
+            "gemini-helium",
+        ]
+        for model_name in gemini_models:
+            llm_candidates.append(
+                ChatGoogleGenerativeAI(model=model_name, google_api_key=google_api_key)
+            )
 
-    llm = ChatGroq(model=available_ids[0], api_key=groq_api_key)
-    if len(available_ids) > 1:
-        llm = llm.with_fallbacks(
-            [ChatGroq(model=m, api_key=groq_api_key) for m in available_ids[1:4]]
-        )
-    return llm
+    # 2. Backup: Active Groq Models (if Gemini hits quota or fails)
+    if groq_api_key:
+        preferred_groq = [
+            "llama-3.1-8b-instant",
+            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "qwen/qwen3-32b",
+        ]
+        try:
+            res = requests.get(
+                "https://api.groq.com/openai/v1/models",
+                headers={"Authorization": f"Bearer {groq_api_key}"},
+                timeout=10,
+            )
+            if res.status_code == 200:
+                all_ids = [m["id"] for m in res.json().get("data", [])]
+                chat_ids = [
+                    mid for mid in all_ids
+                    if not any(x in mid.lower() for x in ["whisper", "guard", "tts", "embed", "orpheus"])
+                ]
+                ordered_groq = [m for m in preferred_groq if m in chat_ids] + [
+                    m for m in chat_ids if m not in preferred_groq
+                ]
+                for g_model in ordered_groq[:3]:
+                    llm_candidates.append(ChatGroq(model=g_model, api_key=groq_api_key))
+        except Exception:
+            llm_candidates.append(ChatGroq(model="llama-3.1-8b-instant", api_key=groq_api_key))
+
+    if not llm_candidates:
+        raise ValueError("No API key found. Please add `GOOGLE_API_KEY` or `GROQ_API_KEY` in Secrets or `.env`.")
+
+    primary_llm = llm_candidates[0]
+    if len(llm_candidates) > 1:
+        primary_llm = primary_llm.with_fallbacks(llm_candidates[1:])
+    return primary_llm
 
 
 def format_doc(retrieved_docs):
@@ -166,35 +339,29 @@ def get_embeddings():
 
 
 @st.cache_resource(show_spinner=False)
-def build_rag_chain(video_id: str, manual_text: str, groq_api_key: str):
-    """Core RAG Pipeline: Transcript -> Split -> Embed -> FAISS -> Parallel Chain."""
-    # Step 1: Load Transcript
+def build_rag_chain(video_id: str, manual_text: str, google_api_key: str, groq_api_key: str):
+    """Core RAG Pipeline: Transcript -> Split -> Embed -> FAISS -> Gemini Chain."""
     transcript = manual_text.strip() if manual_text.strip() else get_video_transcript(video_id)
 
-    # Step 2: Split into Chunks
-    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1200, chunk_overlap=200)
     chunks = splitter.create_documents([transcript])
 
-    # Step 3: Create Embeddings & FAISS Vector Store
     vector_store = FAISS.from_documents(chunks, get_embeddings())
-    retriever = vector_store.as_retriever(search_type="mmr", search_kwargs={"k": 6, "fetch_k": 15})
+    retriever = vector_store.as_retriever(search_type="mmr", search_kwargs={"k": 8, "fetch_k": 20})
 
-    # Step 4: Setup Active Groq LLM with Fallbacks
-    llm = get_active_groq_llm(groq_api_key)
+    llm = get_primary_gemini_llm(google_api_key, groq_api_key)
 
-    # Step 5: Prompt Template
     prompt = PromptTemplate(
-        template="""You are a helpful assistant.
-Answer ONLY from the provided transcript context, and give your answer clearly within 60-80 words.
-If the context is insufficient, just say you don't know.
-Reply in the same language as the user's question (English or Hindi).
+        template="""You are a professional bilingual video analyst fluent in English and Hindi.
+Answer ONLY using the provided transcript context, keeping your response clear, well-structured, and concise (around 70–100 words).
+If the context does not contain enough information, politely state that the transcript does not cover this topic.
+Respond in the exact same language as the user's question (English or Hindi).
 
 {context}
 Question: {question}""",
         input_variables=["context", "question"],
     )
 
-    # Step 6: Parallel Chain & Output Parser
     parallel_chain = RunnableParallel(
         {
             "context": retriever | RunnableLambda(format_doc),
@@ -202,74 +369,100 @@ Question: {question}""",
         }
     )
     parser = StrOutputParser()
-    chain = parallel_chain | prompt | llm | parser
-    return chain
+    return parallel_chain | prompt | llm | parser
 
 
 # ==========================================
-# 3. USER INTERFACE (WHITE THEME)
+# 3. USER INTERFACE (POPPINS WHITE THEME)
 # ==========================================
-st.title("🎥 YouTube Video RAG Chatbot")
-st.caption("Ask questions or generate summaries from any YouTube video using Groq & FAISS.")
+st.markdown(
+    """
+    <div class="hero-header">
+        <div class="brand-group">
+            <div class="brand-badge">IQ</div>
+            <div>
+                <h1 class="hero-title">Transcript<span>IQ</span></h1>
+                <div class="hero-subtitle">Gemini-Powered Video Intelligence & Grounded Q&A Assistant</div>
+            </div>
+        </div>
+        <div class="status-badge">Gemini 1M Context · EN & HI</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 left_col, right_col = st.columns([1, 1.2], gap="large")
 
 with left_col:
     with st.container(border=True):
-        st.subheader("1. Enter YouTube Video")
+        st.markdown('<div class="section-heading">1. Video & Transcript Source</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Provide a YouTube URL or 11-character video ID to load content.</div>', unsafe_allow_html=True)
+
         video_input = st.text_input(
-            "YouTube Link or Video ID",
-            placeholder="e.g., https://youtu.be/q7nG6rCxbK4 or q7nG6rCxbK4",
+            "YouTube Video URL or ID",
+            placeholder="https://youtu.be/q7nG6rCxbK4 or q7nG6rCxbK4",
         )
         video_id = extract_video_id(video_input)
 
         if video_id:
             st.video(f"https://www.youtube.com/watch?v={video_id}")
 
-        with st.expander("Optional: Paste Transcript Manually (Backup)"):
+        with st.expander("Manual Transcript Fallback (Optional)"):
             manual_transcript = st.text_area(
-                "Paste transcript here if captions are disabled:",
+                "Paste Transcript Text",
                 height=120,
+                placeholder="Paste raw video captions here if automatic retrieval is unavailable...",
             )
 
 with right_col:
     with st.container(border=True):
-        st.subheader("2. Ask Anything About the Video")
+        st.markdown('<div class="section-heading">2. Grounded Analysis & Q&A</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Select a quick insight prompt or ask a custom question in English or Hindi.</div>', unsafe_allow_html=True)
 
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns(3)
         with col1:
-            if st.button("Give 3 Main Points"):
-                st.session_state["user_question"] = "Give me 3 main points from this video"
+            if st.button("Key Takeaways", type="secondary"):
+                st.session_state["user_question"] = "Extract the 3 most important takeaways from this video."
         with col2:
-            if st.button("Summarize Video"):
-                st.session_state["user_question"] = "Can you summarize this video?"
+            if st.button("Executive Summary", type="secondary"):
+                st.session_state["user_question"] = "Provide a concise executive summary of this video."
+        with col3:
+            if st.button("Hindi Summary", type="secondary"):
+                st.session_state["user_question"] = "इस वीडियो का मुख्य सारांश स्पष्ट और संक्षिप्त हिंदी में बताएं।"
 
         question = st.text_input(
             "Your Question",
             value=st.session_state.get("user_question", ""),
-            placeholder="e.g., What is the main message of this video?",
+            placeholder="e.g., What are the core strategies discussed in this video?",
         )
 
-        if st.button("Get Answer", type="primary"):
+        if st.button("Generate Insights", type="primary"):
+            google_key = get_api_key("GOOGLE_API_KEY")
             groq_key = get_api_key("GROQ_API_KEY")
 
-            if not groq_key:
-                st.error("Please add `GROQ_API_KEY` in your `.env` file or Streamlit Secrets.")
+            if not (google_key or groq_key):
+                st.error("Missing API Key: Please add `GOOGLE_API_KEY` or `GROQ_API_KEY` in Streamlit Secrets or `.env`.")
             elif not video_id and not manual_transcript.strip():
-                st.warning("Please enter a valid YouTube link/ID or paste a transcript.")
+                st.warning("Source Required: Please enter a valid YouTube link/ID or paste a transcript.")
             elif not question.strip():
-                st.warning("Please type a question first.")
+                st.warning("Question Required: Please enter a question or select a quick insight button.")
             else:
                 try:
-                    with st.spinner("Reading transcript and generating answer..."):
-                        chain = build_rag_chain(video_id, manual_transcript, groq_key)
+                    with st.spinner("Indexing transcript and generating Gemini insights..."):
+                        chain = build_rag_chain(video_id, manual_transcript, google_key, groq_key)
                         answer = chain.invoke(question)
 
+                    safe_answer = html.escape(answer).replace("\n", "<br>")
                     st.markdown(
-                        f'<div class="answer-box"><strong>Answer:</strong><br>{answer}</div>',
+                        f"""
+                        <div class="answer-box">
+                            <div class="answer-label">Grounded Response</div>
+                            <div>{safe_answer}</div>
+                        </div>
+                        """,
                         unsafe_allow_html=True,
                     )
                 except TranscriptsDisabled:
-                    st.error("No captions detected for this video!")
+                    st.error("Captions Unavailable: Subtitles are disabled for this YouTube video.")
                 except Exception as e:
-                    st.error(f"Error: {e}")
+                    st.error(f"Processing Error: {e}")
