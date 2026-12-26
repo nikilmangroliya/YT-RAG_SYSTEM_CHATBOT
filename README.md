@@ -1,18 +1,21 @@
-# TranscriptIQ — Bilingual YouTube RAG Chatbot
-
+# VidSense AI — Bilingual YouTube RAG Chatbot
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-VidSense_AI-2563eb?style=for-the-badge&logo=streamlit&logoColor=white)](https://youtuberagsystemchatbot.streamlit.app)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![LangChain](https://img.shields.io/badge/LangChain-LCEL_RAG-1C3C3C?style=for-the-badge)](https://www.langchain.com/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Cloud-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
 
-**TranscriptIQ** is an AI-powered Retrieval-Augmented Generation (RAG) web application built with **Streamlit** and **LangChain**. It extracts transcripts from any YouTube video (in English or Hindi), indexes them into a local vector database, and allows users to ask questions or generate instant summaries grounded strictly in the video's content.
+**VidSense AI** is an AI-powered Retrieval-Augmented Generation (RAG) web application built with **Streamlit** and **LangChain**. It extracts transcripts from any YouTube video (in English or Hindi), indexes them into a local **FAISS** vector database using multilingual embeddings, and delivers concise, grounded answers and summaries powered by **Google Gemini** with automatic **Groq** fallback.
 
 ---
 
 ## Key Features
 
-- **Bilingual Support (English & Hindi):** Fetches English and Hindi transcripts using `youtube-transcript-api` and responds in the same language as the user's question.
-- **Grounded RAG Pipeline:** Splits transcripts into semantic chunks (`RecursiveCharacterTextSplitter`), generates multilingual embeddings (`paraphrase-multilingual-MiniLM-L12-v2`), and retrieves diverse context segments using **FAISS with MMR (Maximal Marginal Relevance)**.
-- **Multi-Model Automatic Fallback:** Cycles through a free-tier LLM pool across **Google Gemini**, **Groq (Llama 3.3, Qwen, Gemma)**, and **OpenRouter** so responses stay reliable even if one provider hits rate limits.
-- **One-Click Insights & Streaming UI:** Includes instant preset buttons (**Summary**, **Key Takeaways**, **Hindi Summary**) and real-time streaming answers inside a clean Streamlit interface.
+- **Cloud-Reliable Transcript Extraction:** Uses the **Supadata API** on cloud deployments (to bypass cloud IP blocks) alongside `youtube-transcript-api` and a manual transcript fallback option.
+- **Bilingual Intelligence (English & Hindi):** Processes English and Hindi video captions seamlessly and responds in the exact language of the user's inquiry.
+- **Grounded RAG Pipeline:** Splits transcripts into overlapping chunks (`RecursiveCharacterTextSplitter`), generates multilingual embeddings (`paraphrase-multilingual-MiniLM-L12-v2`), and retrieves diverse context segments using **FAISS with MMR (Maximal Marginal Relevance)**.
+- **Multi-Provider Automatic Fallback:** Uses **Google Gemini** (1M token context window) as the primary LLM and automatically falls back to active **Groq** models (`Llama`, `Qwen`) if rate limits occur.
+- **Executive Poppins White UI:** Clean, distraction-free interface featuring one-click synthesis presets (*Key Insights*, *Executive Summary*, *Hindi Overview*).
 
 ---
 
@@ -22,7 +25,7 @@
 YouTube URL / 11-Char Video ID
               │
               ▼
-   [YouTube Transcript API] ────► Extracts EN / HI Captions
+ [Supadata API / YT Transcript] ──► Extracts EN / HI Captions
               │
               ▼
 [RecursiveCharacterTextSplitter] ► Chunk Size: 1200 | Overlap: 200
@@ -37,31 +40,7 @@ YouTube URL / 11-Char Video ID
  [LangChain LCEL RAG Chain] ─────► Prompt + Context Grounding
               │
               ▼
-  [Multi-Model Fallback Pool] ───► Gemini ──► Groq ──► OpenRouter
+  [Multi-Provider LLM Pool] ─────► Google Gemini ──► Groq Fallback
               │
               ▼
-  [Streamlit Glassmorphic UI] ───► Real-Time Streaming Response
-  
-
-## Tech Stack
-
-- **Frontend:** Streamlit (Custom Glassmorphic UI)
-- **Orchestration:** LangChain (`LCEL`, `RunnableParallel`, `PromptTemplate`)
-- **Vector Store & Embeddings:** FAISS (`faiss-cpu`), HuggingFace (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`)
-- **Transcript Extraction:** `youtube-transcript-api`
-- **LLM Providers:** Google Generative AI, Groq, OpenRouter
-
----
-
-## Project Structure
-
-```text
-YT-RAG_SYSTEM_CHATBOT/
-├── PROJECT/
-│   ├── app.py                  # Streamlit RAG web application
-│   └── YT_RAG_chatbot.ipynb    # MAIN SYSTEM
-├── requirements.txt            # Project dependencies
-├── .gitignore                  # Ignored files (.venv, .env, __pycache__)
-└── README.md                   # Project documentation
-
-
+   [VidSense AI Streamlit UI] ───► Grounded Bilingual Response
