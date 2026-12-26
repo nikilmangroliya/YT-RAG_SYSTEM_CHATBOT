@@ -60,3 +60,6 @@ YT-RAG_SYSTEM_CHATBOT/
 ├── requirements.txt            # Project dependencies
 ├── .gitignore                  # Ignored files (.venv, .env, __pycache__)
 └── README.md                   # Project documentation
+
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-VidSense_AI-2563eb?style=for-the-badge&logo=streamlit&logoColor=white)](https://youtuberagsystemchatbot.streamlit.app)
