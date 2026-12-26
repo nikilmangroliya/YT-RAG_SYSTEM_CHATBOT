@@ -4,7 +4,7 @@ import requests
 import streamlit as st
 from dotenv import load_dotenv
 
-# --- Core RAG Imports (Same as your core system) ---
+# --- Core RAG Imports ---
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_google_genai import GoogleGenerativeAIEmbeddings, ChatGoogleGenerativeAI
@@ -104,7 +104,7 @@ def get_video_transcript(video_id: str) -> str:
             if isinstance(content, str) and content.strip():
                 return content.strip()
 
-    # 2. Core YouTubeTranscriptApi method (exact same as your notebook)
+    # 2. Core YouTubeTranscriptApi method
     transcript_list = YouTubeTranscriptApi().fetch(video_id, languages=["en", "hi"])
     transcript = " ".join(chunk.text for chunk in transcript_list)
     return transcript
@@ -117,7 +117,7 @@ def format_doc(retrieved_docs):
 
 @st.cache_resource(show_spinner=False)
 def build_rag_chain(video_id: str, manual_text: str, google_api_key: str):
-    """Builds the exact core RAG pipeline: Split -> Embed -> FAISS -> Chain."""
+    """Builds the core RAG pipeline: Split -> Embed -> FAISS -> Chain."""
     # Step 1: Get Transcript
     if manual_text.strip():
         transcript = manual_text.strip()
@@ -138,8 +138,13 @@ def build_rag_chain(video_id: str, manual_text: str, google_api_key: str):
     # Step 4: Setup Retriever
     retriever = vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 4})
 
-    # Step 5: Setup Gemini LLM & Prompt Template
-    llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", google_api_key=google_api_key)
+    # Step 5: Setup Gemini LLM with Automatic Model Fallbacks
+    gemini_models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"]
+    llm = ChatGoogleGenerativeAI(
+        model=gemini_models[0], google_api_key=google_api_key
+    ).with_fallbacks(
+        [ChatGoogleGenerativeAI(model=m, google_api_key=google_api_key) for m in gemini_models[1:]]
+    )
 
     prompt = PromptTemplate(
         template="""You are a helpful assistant.
@@ -152,7 +157,7 @@ Question: {question}""",
         input_variables=["context", "question"],
     )
 
-    # Step 6: Build Parallel Chain & Parser (Exact core structure)
+    # Step 6: Build Parallel Chain & Parser
     parallel_chain = RunnableParallel(
         {
             "context": retriever | RunnableLambda(format_doc),
