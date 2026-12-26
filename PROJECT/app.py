@@ -22,8 +22,8 @@ load_dotenv()
 # 1. PAGE SETUP & POPPINS WHITE THEME
 # ==========================================
 st.set_page_config(
-    page_title="TranscriptIQ — AI Video Intelligence",
-    page_icon="IQ",
+    page_title="VidSense AI — YouTube RAG Intelligence",
+    page_icon="▶",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -52,12 +52,12 @@ st.markdown(
             padding-bottom: 3.5rem;
         }
 
-        /* Restructured Clean Executive Header */
+        /* Restructured Brand Header */
         .hero-header {
             background-color: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 16px;
-            padding: 1.35rem 1.75rem;
+            padding: 1.35rem 1.8rem;
             margin-bottom: 1.65rem;
             box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
             display: flex;
@@ -66,38 +66,34 @@ st.markdown(
             flex-wrap: wrap;
             gap: 1rem;
         }
-        .brand-left {
+        .brand-group {
             display: flex;
             align-items: center;
             gap: 1rem;
             min-width: 260px;
         }
-        .brand-badge {
+        .brand-logo-box {
             width: 48px;
             height: 48px;
             min-width: 48px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-            color: #ffffff;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 700;
-            font-size: 1.15rem;
-            letter-spacing: -0.02em;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
         }
-        .brand-text-wrap {
+        .brand-text-col {
             display: flex;
             flex-direction: column;
-            gap: 0.18rem;
+            gap: 0.16rem;
         }
         .hero-title {
-            font-size: 1.4rem;
+            font-size: 1.45rem;
             font-weight: 700;
             color: #0f172a;
             margin: 0;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
             line-height: 1.2;
         }
         .hero-title span {
@@ -108,28 +104,29 @@ st.markdown(
             font-weight: 400;
             color: #64748b;
             margin: 0;
-            line-height: 1.4;
+            line-height: 1.35;
         }
-        .header-badges {
+        .header-pills {
             display: flex;
             align-items: center;
             gap: 0.5rem;
             flex-wrap: wrap;
         }
-        .badge-pill {
-            background-color: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: #475569;
-            font-size: 0.73rem;
-            font-weight: 600;
-            padding: 0.36rem 0.8rem;
-            border-radius: 999px;
-            white-space: nowrap;
-        }
-        .badge-pill-primary {
+        .status-badge {
             background-color: #eff6ff;
             border: 1px solid #bfdbfe;
             color: #1d4ed8;
+            font-size: 0.73rem;
+            font-weight: 600;
+            padding: 0.36rem 0.82rem;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        .status-badge-neutral {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #475569;
         }
 
         /* Crisp White Cards */
@@ -157,19 +154,20 @@ st.markdown(
             border-bottom: 1px solid #f1f5f9;
         }
 
-        /* Form Labels & Overlap-Free Inputs */
+        /* Overlap-Proof Input Fields */
         div[data-testid="stTextInput"] label,
         div[data-testid="stTextArea"] label {
             font-size: 0.78rem !important;
             font-weight: 600 !important;
             color: #334155 !important;
-            margin-bottom: 0.3rem !important;
+            margin-bottom: 0.32rem !important;
+            letter-spacing: 0.01em;
         }
         div[data-testid="stTextInput"] div[data-baseweb="input"] {
             background-color: #ffffff !important;
             border: 1px solid #cbd5e1 !important;
             border-radius: 10px !important;
-            padding-right: 0.4rem !important;
+            padding-right: 0.35rem !important;
             overflow: hidden !important;
         }
         div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
@@ -177,12 +175,12 @@ st.markdown(
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
         }
         div[data-testid="stTextInput"] input {
-            background-color: transparent !important;
+            background-color: #ffffff !important;
             border: none !important;
             box-shadow: none !important;
             color: #0f172a !important;
             font-size: 0.88rem !important;
-            padding: 0.62rem 2.2rem 0.62rem 0.85rem !important;
+            padding: 0.62rem 2.25rem 0.62rem 0.85rem !important;
             text-overflow: ellipsis !important;
             white-space: nowrap !important;
             overflow: hidden !important;
@@ -191,7 +189,15 @@ st.markdown(
             color: #94a3b8 !important;
             font-size: 0.84rem !important;
             opacity: 1 !important;
+            transition: opacity 0.12s ease;
         }
+        /* Hide placeholder immediately when typing or pasting so it never overlaps */
+        div[data-testid="stTextInput"] input:focus::placeholder,
+        div[data-testid="stTextInput"] input:not(:placeholder-shown)::placeholder {
+            opacity: 0 !important;
+            color: transparent !important;
+        }
+
         div[data-testid="stTextArea"] textarea {
             background-color: #ffffff !important;
             border: 1px solid #cbd5e1 !important;
@@ -203,6 +209,10 @@ st.markdown(
         div[data-testid="stTextArea"] textarea:focus {
             border-color: #2563eb !important;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        div[data-testid="stTextArea"] textarea:focus::placeholder,
+        div[data-testid="stTextArea"] textarea:not(:placeholder-shown)::placeholder {
+            opacity: 0 !important;
         }
 
         /* Primary & Secondary Buttons */
@@ -270,7 +280,7 @@ st.markdown(
 
 
 # ==========================================
-# 2. HELPER FUNCTIONS
+# 2. CORE RAG BACKEND (UNCHANGED)
 # ==========================================
 def get_api_key(key_name: str) -> str:
     """Reads API key from .env (local) or Streamlit Secrets (cloud)."""
@@ -419,21 +429,27 @@ Question: {question}""",
 
 
 # ==========================================
-# 3. USER INTERFACE (RESTRUCTURED HEADER + POPPINS)
+# 3. USER INTERFACE (VIDSENSE AI + CUSTOM SVG LOGO)
 # ==========================================
 st.markdown(
     """
     <div class="hero-header">
-        <div class="brand-left">
-            <div class="brand-badge">IQ</div>
-            <div class="brand-text-wrap">
-                <div class="hero-title">Transcript<span>IQ</span></div>
-                <p class="hero-subtitle">AI Video Intelligence &amp; Grounded Bilingual Q&amp;A</p>
+        <div class="brand-group">
+            <div class="brand-logo-box">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="2.5" y="4" width="19" height="16" rx="4" stroke="white" stroke-width="2"/>
+                    <path d="M10 8.8L15.5 12L10 15.2V8.8Z" fill="white"/>
+                    <circle cx="19" cy="5" r="2.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1.2"/>
+                </svg>
+            </div>
+            <div class="brand-text-col">
+                <h1 class="hero-title">VidSense <span>AI</span></h1>
+                <p class="hero-subtitle">Intelligent YouTube RAG &amp; Grounded Video Q&amp;A Studio</p>
             </div>
         </div>
-        <div class="header-badges">
-            <span class="badge-pill badge-pill-primary">Gemini + Groq RAG</span>
-            <span class="badge-pill">English &amp; Hindi</span>
+        <div class="header-pills">
+            <span class="status-badge">Gemini 1M Context</span>
+            <span class="status-badge status-badge-neutral">EN · HI Bilingual</span>
         </div>
     </div>
     """,
@@ -445,11 +461,11 @@ left_col, right_col = st.columns([1, 1.2], gap="large")
 with left_col:
     with st.container(border=True):
         st.markdown('<div class="section-heading">1. Video &amp; Transcript Source</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-caption">Enter a YouTube link or 11-character video ID to load captions.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Provide a YouTube URL or 11-character video ID to load content.</div>', unsafe_allow_html=True)
 
         video_input = st.text_input(
-            "YouTube URL or Video ID",
-            placeholder="Paste YouTube URL or ID (e.g. q7nG6rCxbK4)",
+            "YouTube Video URL or ID",
+            placeholder="Paste YouTube link or video ID...",
         )
         video_id = extract_video_id(video_input)
 
@@ -460,13 +476,13 @@ with left_col:
             manual_transcript = st.text_area(
                 "Paste Transcript Text",
                 height=120,
-                placeholder="Paste raw video transcript here if captions are unavailable...",
+                placeholder="Paste raw video captions here if automatic retrieval is unavailable...",
             )
 
 with right_col:
     with st.container(border=True):
         st.markdown('<div class="section-heading">2. Grounded Analysis &amp; Q&amp;A</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-caption">Choose a quick preset or ask any question in English or Hindi.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Select a quick insight prompt or ask a custom question in English or Hindi.</div>', unsafe_allow_html=True)
 
         col1, col2, col3 = st.columns(3)
         with col1:
