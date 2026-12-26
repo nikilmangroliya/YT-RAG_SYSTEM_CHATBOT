@@ -1,5 +1,8 @@
 # TranscriptIQ — Bilingual YouTube RAG Chatbot
 
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-VidSense_AI-2563eb?style=for-the-badge&logo=streamlit&logoColor=white)](https://youtuberagsystemchatbot.streamlit.app)
+
 **TranscriptIQ** is an AI-powered Retrieval-Augmented Generation (RAG) web application built with **Streamlit** and **LangChain**. It extracts transcripts from any YouTube video (in English or Hindi), indexes them into a local vector database, and allows users to ask questions or generate instant summaries grounded strictly in the video's content.
 
 ---
@@ -62,4 +65,3 @@ YT-RAG_SYSTEM_CHATBOT/
 └── README.md                   # Project documentation
 
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-VidSense_AI-2563eb?style=for-the-badge&logo=streamlit&logoColor=white)](https://youtuberagsystemchatbot.streamlit.app)
