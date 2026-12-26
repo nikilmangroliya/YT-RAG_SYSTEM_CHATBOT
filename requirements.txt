@@ -1,0 +1,12 @@
+﻿python-dotenv
+streamlit
+youtube-transcript-api
+langchain-text-splitters
+langchain-huggingface
+sentence-transformers
+langchain-community
+faiss-cpu
+langchain-google-genai
+langchain-groq
+langchain-openai
+langchain-core
