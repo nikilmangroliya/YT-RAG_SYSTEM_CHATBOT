@@ -48,15 +48,16 @@ st.markdown(
 
         .block-container {
             max-width: 1160px;
-            padding-top: 2rem;
+            padding-top: 1.75rem;
             padding-bottom: 3.5rem;
         }
 
+        /* Restructured Clean Executive Header */
         .hero-header {
             background-color: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 16px;
-            padding: 1.4rem 1.85rem;
+            padding: 1.35rem 1.75rem;
             margin-bottom: 1.65rem;
             box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
             display: flex;
@@ -65,14 +66,16 @@ st.markdown(
             flex-wrap: wrap;
             gap: 1rem;
         }
-        .brand-group {
+        .brand-left {
             display: flex;
             align-items: center;
             gap: 1rem;
+            min-width: 260px;
         }
         .brand-badge {
-            width: 46px;
-            height: 46px;
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
             border-radius: 12px;
             background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
             color: #ffffff;
@@ -82,10 +85,15 @@ st.markdown(
             font-weight: 700;
             font-size: 1.15rem;
             letter-spacing: -0.02em;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+        }
+        .brand-text-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0.18rem;
         }
         .hero-title {
-            font-size: 1.45rem;
+            font-size: 1.4rem;
             font-weight: 700;
             color: #0f172a;
             margin: 0;
@@ -96,22 +104,35 @@ st.markdown(
             color: #2563eb;
         }
         .hero-subtitle {
-            font-size: 0.85rem;
+            font-size: 0.83rem;
             font-weight: 400;
             color: #64748b;
-            margin-top: 0.22rem;
+            margin: 0;
+            line-height: 1.4;
         }
-        .status-badge {
+        .header-badges {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .badge-pill {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 0.73rem;
+            font-weight: 600;
+            padding: 0.36rem 0.8rem;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .badge-pill-primary {
             background-color: #eff6ff;
             border: 1px solid #bfdbfe;
             color: #1d4ed8;
-            font-size: 0.74rem;
-            font-weight: 600;
-            padding: 0.38rem 0.85rem;
-            border-radius: 999px;
-            letter-spacing: 0.02em;
         }
 
+        /* Crisp White Cards */
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background-color: #ffffff !important;
             border: 1px solid #e2e8f0 !important;
@@ -136,28 +157,55 @@ st.markdown(
             border-bottom: 1px solid #f1f5f9;
         }
 
+        /* Form Labels & Overlap-Free Inputs */
         div[data-testid="stTextInput"] label,
         div[data-testid="stTextArea"] label {
             font-size: 0.78rem !important;
             font-weight: 600 !important;
             color: #334155 !important;
-            letter-spacing: 0.01em;
+            margin-bottom: 0.3rem !important;
         }
-        div[data-testid="stTextInput"] input,
+        div[data-testid="stTextInput"] div[data-baseweb="input"] {
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            padding-right: 0.4rem !important;
+            overflow: hidden !important;
+        }
+        div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+        }
+        div[data-testid="stTextInput"] input {
+            background-color: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: #0f172a !important;
+            font-size: 0.88rem !important;
+            padding: 0.62rem 2.2rem 0.62rem 0.85rem !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+        }
+        div[data-testid="stTextInput"] input::placeholder {
+            color: #94a3b8 !important;
+            font-size: 0.84rem !important;
+            opacity: 1 !important;
+        }
         div[data-testid="stTextArea"] textarea {
             background-color: #ffffff !important;
             border: 1px solid #cbd5e1 !important;
             border-radius: 10px !important;
             color: #0f172a !important;
-            font-size: 0.9rem !important;
+            font-size: 0.88rem !important;
             padding: 0.65rem 0.9rem !important;
         }
-        div[data-testid="stTextInput"] input:focus,
         div[data-testid="stTextArea"] textarea:focus {
             border-color: #2563eb !important;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
         }
 
+        /* Primary & Secondary Buttons */
         div.stButton > button[kind="primary"] {
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
             color: #ffffff !important;
@@ -281,7 +329,6 @@ def get_primary_gemini_llm(google_api_key: str, groq_api_key: str):
     """Uses Google Gemini as primary LLM, with active Groq models as automatic backup."""
     llm_candidates = []
 
-    # 1. Primary: Google Gemini Models (accepts AQ.Ab8... and AIza... keys)
     if google_api_key:
         gemini_models = [
             "gemini-3.5-flash-lite",
@@ -293,7 +340,6 @@ def get_primary_gemini_llm(google_api_key: str, groq_api_key: str):
                 ChatGoogleGenerativeAI(model=model_name, google_api_key=google_api_key)
             )
 
-    # 2. Backup: Active Groq Models (if Gemini hits quota or fails)
     if groq_api_key:
         preferred_groq = [
             "llama-3.1-8b-instant",
@@ -373,19 +419,22 @@ Question: {question}""",
 
 
 # ==========================================
-# 3. USER INTERFACE (POPPINS WHITE THEME)
+# 3. USER INTERFACE (RESTRUCTURED HEADER + POPPINS)
 # ==========================================
 st.markdown(
     """
     <div class="hero-header">
-        <div class="brand-group">
+        <div class="brand-left">
             <div class="brand-badge">IQ</div>
-            <div>
-                <h1 class="hero-title">Transcript<span>IQ</span></h1>
-                <div class="hero-subtitle">Gemini-Powered Video Intelligence & Grounded Q&A Assistant</div>
+            <div class="brand-text-wrap">
+                <div class="hero-title">Transcript<span>IQ</span></div>
+                <p class="hero-subtitle">AI Video Intelligence &amp; Grounded Bilingual Q&amp;A</p>
             </div>
         </div>
-        <div class="status-badge">Gemini 1M Context · EN & HI</div>
+        <div class="header-badges">
+            <span class="badge-pill badge-pill-primary">Gemini + Groq RAG</span>
+            <span class="badge-pill">English &amp; Hindi</span>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -395,12 +444,12 @@ left_col, right_col = st.columns([1, 1.2], gap="large")
 
 with left_col:
     with st.container(border=True):
-        st.markdown('<div class="section-heading">1. Video & Transcript Source</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-caption">Provide a YouTube URL or 11-character video ID to load content.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-heading">1. Video &amp; Transcript Source</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Enter a YouTube link or 11-character video ID to load captions.</div>', unsafe_allow_html=True)
 
         video_input = st.text_input(
-            "YouTube Video URL or ID",
-            placeholder="https://youtu.be/q7nG6rCxbK4 or q7nG6rCxbK4",
+            "YouTube URL or Video ID",
+            placeholder="Paste YouTube URL or ID (e.g. q7nG6rCxbK4)",
         )
         video_id = extract_video_id(video_input)
 
@@ -411,13 +460,13 @@ with left_col:
             manual_transcript = st.text_area(
                 "Paste Transcript Text",
                 height=120,
-                placeholder="Paste raw video captions here if automatic retrieval is unavailable...",
+                placeholder="Paste raw video transcript here if captions are unavailable...",
             )
 
 with right_col:
     with st.container(border=True):
-        st.markdown('<div class="section-heading">2. Grounded Analysis & Q&A</div>', unsafe_allow_html=True)
-        st.markdown('<div class="section-caption">Select a quick insight prompt or ask a custom question in English or Hindi.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-heading">2. Grounded Analysis &amp; Q&amp;A</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-caption">Choose a quick preset or ask any question in English or Hindi.</div>', unsafe_allow_html=True)
 
         col1, col2, col3 = st.columns(3)
         with col1:
@@ -433,7 +482,7 @@ with right_col:
         question = st.text_input(
             "Your Question",
             value=st.session_state.get("user_question", ""),
-            placeholder="e.g., What are the core strategies discussed in this video?",
+            placeholder="Ask a question about this video...",
         )
 
         if st.button("Generate Insights", type="primary"):
@@ -448,7 +497,7 @@ with right_col:
                 st.warning("Question Required: Please enter a question or select a quick insight button.")
             else:
                 try:
-                    with st.spinner("Indexing transcript and generating Gemini insights..."):
+                    with st.spinner("Indexing transcript and generating insights..."):
                         chain = build_rag_chain(video_id, manual_transcript, google_key, groq_key)
                         answer = chain.invoke(question)
 
