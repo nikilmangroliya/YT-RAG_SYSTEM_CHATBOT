@@ -1,5 +1,7 @@
 import os
 import re
+import hashlib
+import requests
 from dotenv import load_dotenv
 import streamlit as st
 from youtube_transcript_api import (
@@ -21,7 +23,7 @@ from langchain_core.output_parsers import StrOutputParser
 load_dotenv()
 
 # ==========================================
-# 1. PAGE CONFIG & DESIGN SYSTEM
+# 1. PAGE CONFIG & OBSIDIAN STUDIO THEME
 # ==========================================
 st.set_page_config(
     page_title="TranscriptIQ — Video Intelligence",
@@ -33,17 +35,18 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 
         :root {
-            --glass-bg: rgba(255, 255, 255, 0.78);
-            --glass-border: rgba(226, 232, 240, 0.95);
-            --text-primary: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #64748b;
-            --accent-primary: #0d9488;
-            --accent-dark: #0f766e;
-            --accent-soft: rgba(13, 148, 136, 0.1);
+            --bg-dark: #090d16;
+            --card-bg: rgba(17, 24, 39, 0.78);
+            --card-border: rgba(99, 102, 241, 0.24);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --accent-primary: #6366f1;
+            --accent-cyan: #06b6d4;
+            --accent-glow: rgba(99, 102, 241, 0.22);
         }
 
         html, body, [class*="css"] {
@@ -53,10 +56,10 @@ st.markdown(
 
         .stApp {
             background:
-                radial-gradient(circle at 12% 14%, rgba(13, 148, 136, 0.13), transparent 40%),
-                radial-gradient(circle at 88% 18%, rgba(59, 130, 246, 0.12), transparent 42%),
-                radial-gradient(circle at 50% 92%, rgba(148, 163, 184, 0.18), transparent 50%),
-                #f1f5f9;
+                radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.18), transparent 38%),
+                radial-gradient(circle at 90% 15%, rgba(6, 182, 212, 0.15), transparent 40%),
+                radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.10), transparent 45%),
+                #090d16;
         }
 
         header[data-testid="stHeader"] {
@@ -64,20 +67,20 @@ st.markdown(
         }
 
         .block-container {
-            max-width: 1180px;
-            padding-top: 2.25rem;
+            max-width: 1200px;
+            padding-top: 2rem;
             padding-bottom: 4rem;
         }
 
-        /* Executive Header with Typographic Logo */
+        /* Executive Dark Glass Navbar */
         .pro-navbar {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(24px);
-            border: 1px solid var(--glass-border);
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
             border-radius: 18px;
             padding: 1.35rem 1.85rem;
             margin-bottom: 1.75rem;
-            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -93,30 +96,31 @@ st.markdown(
             width: 46px;
             height: 46px;
             border-radius: 12px;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #0d9488 100%);
+            background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
             color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-weight: 800;
-            font-size: 1.15rem;
-            letter-spacing: -0.04em;
-            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: -0.03em;
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
             user-select: none;
         }
         .brand-title {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 1.45rem;
-            font-weight: 800;
-            color: var(--text-primary);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f8fafc;
             margin: 0;
-            letter-spacing: -0.03em;
+            letter-spacing: -0.02em;
             line-height: 1.15;
         }
         .brand-title span {
-            color: var(--accent-primary);
+            background: linear-gradient(90deg, #818cf8, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
         .brand-sub {
             color: var(--text-muted);
@@ -130,33 +134,33 @@ st.markdown(
             gap: 0.55rem;
         }
         .nav-pill {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: #475569;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            color: #cbd5e1;
             font-size: 0.72rem;
             font-weight: 600;
             letter-spacing: 0.05em;
             text-transform: uppercase;
-            padding: 0.38rem 0.8rem;
+            padding: 0.4rem 0.85rem;
             border-radius: 8px;
         }
         .nav-pill-live {
             display: inline-flex;
             align-items: center;
             gap: 0.42rem;
-            color: var(--accent-dark);
-            background: #f0fdfa;
-            border-color: #99f6e4;
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.12);
+            border-color: rgba(52, 211, 153, 0.35);
         }
         .live-dot {
-            width: 6px;
-            height: 6px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             background: #10b981;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
         }
 
-        /* Equal-Height Glassmorphic Cards with Proper Inner & Bottom Padding */
+        /* Equal-Height Dark Cards */
         div[data-testid="stHorizontalBlock"] {
             align-items: stretch !important;
         }
@@ -164,16 +168,13 @@ st.markdown(
             height: 100%;
         }
         div[data-testid="stVerticalBlockBorderWrapper"] {
-            background: var(--glass-bg) !important;
-            backdrop-filter: blur(24px) !important;
-            border: 1px solid var(--glass-border) !important;
+            background: var(--card-bg) !important;
+            backdrop-filter: blur(20px) !important;
+            border: 1px solid var(--card-border) !important;
             border-radius: 18px !important;
-            box-shadow: 0 12px 36px rgba(15, 23, 42, 0.05) !important;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35) !important;
             padding: 1.5rem 1.65rem 2rem 1.65rem !important;
             height: 100% !important;
-        }
-        div[data-testid="stVerticalBlockBorderWrapper"] > div {
-            padding-bottom: 0.65rem !important;
         }
 
         .panel-header {
@@ -182,140 +183,141 @@ st.markdown(
             justify-content: space-between;
             padding-bottom: 0.8rem;
             margin-bottom: 1.15rem;
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
         }
         .panel-title {
-            font-size: 0.96rem;
+            font-size: 0.98rem;
             font-weight: 700;
-            color: var(--text-primary);
-            letter-spacing: -0.01em;
+            color: #f8fafc;
         }
         .panel-step {
             font-size: 0.72rem;
             font-weight: 700;
-            color: var(--accent-primary);
-            background: var(--accent-soft);
-            padding: 0.2rem 0.55rem;
+            color: #22d3ee;
+            background: rgba(6, 182, 212, 0.14);
+            border: 1px solid rgba(34, 211, 238, 0.28);
+            padding: 0.22rem 0.6rem;
             border-radius: 6px;
             text-transform: uppercase;
             letter-spacing: 0.06em;
         }
 
-        /* Inputs */
-        div[data-testid="stTextInput"] {
-            margin-bottom: 0.85rem !important;
-        }
-        div[data-testid="stTextInput"] label {
-            color: var(--text-secondary) !important;
+        /* Inputs & Textareas */
+        div[data-testid="stTextInput"] label,
+        div[data-testid="stTextArea"] label {
+            color: #cbd5e1 !important;
             font-size: 0.76rem !important;
             font-weight: 600 !important;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            margin-bottom: 0.4rem !important;
+            margin-bottom: 0.35rem !important;
         }
-        div[data-testid="stTextInput"] input {
-            background: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
+        div[data-testid="stTextInput"] input,
+        div[data-testid="stTextArea"] textarea {
+            background: rgba(15, 23, 42, 0.9) !important;
+            border: 1px solid rgba(148, 163, 184, 0.28) !important;
             border-radius: 10px !important;
-            color: var(--text-primary) !important;
-            font-size: 0.93rem !important;
-            padding: 0.7rem 0.95rem !important;
-            transition: all 0.15s ease;
+            color: #f8fafc !important;
+            font-size: 0.92rem !important;
+            padding: 0.68rem 0.9rem !important;
         }
-        div[data-testid="stTextInput"] input:focus {
-            border-color: var(--accent-primary) !important;
-            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.16) !important;
+        div[data-testid="stTextInput"] input:focus,
+        div[data-testid="stTextArea"] textarea:focus {
+            border-color: #6366f1 !important;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+        }
+
+        /* Expander Styling */
+        details {
+            background: rgba(15, 23, 42, 0.65) !important;
+            border: 1px solid rgba(148, 163, 184, 0.2) !important;
+            border-radius: 10px !important;
+            margin-top: 0.75rem !important;
+        }
+        summary {
+            color: #cbd5e1 !important;
+            font-size: 0.84rem !important;
+            font-weight: 600 !important;
         }
 
         /* Buttons */
-        div.stButton {
-            margin-top: 0.35rem !important;
-            margin-bottom: 0.5rem !important;
-        }
         div.stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
+            background: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%) !important;
             color: #ffffff !important;
             border: none !important;
             border-radius: 10px !important;
             font-weight: 600 !important;
-            font-size: 0.92rem !important;
+            font-size: 0.93rem !important;
             padding: 0.68rem 1.35rem !important;
             width: 100%;
-            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.25);
+            box-shadow: 0 8px 22px rgba(99, 102, 241, 0.35);
             transition: all 0.15s ease;
         }
         div.stButton > button[kind="primary"]:hover {
             transform: translateY(-1px);
-            box-shadow: 0 8px 22px rgba(13, 148, 136, 0.34);
+            box-shadow: 0 10px 26px rgba(6, 182, 212, 0.42);
         }
 
         div.stButton > button[kind="secondary"] {
-            background: #ffffff !important;
-            color: #334155 !important;
-            border: 1px solid #cbd5e1 !important;
+            background: rgba(30, 41, 59, 0.85) !important;
+            color: #e2e8f0 !important;
+            border: 1px solid rgba(148, 163, 184, 0.26) !important;
             border-radius: 9px !important;
             font-size: 0.8rem !important;
             font-weight: 500 !important;
             padding: 0.45rem 0.6rem !important;
             width: 100%;
             white-space: nowrap !important;
-            transition: all 0.15s ease;
         }
         div.stButton > button[kind="secondary"]:hover {
-            border-color: var(--accent-primary) !important;
-            color: var(--accent-dark) !important;
-            background: #f0fdfa !important;
+            border-color: #22d3ee !important;
+            color: #22d3ee !important;
+            background: rgba(6, 182, 212, 0.12) !important;
         }
 
-        /* Video Player & Metadata Bar Spacing */
-        div[data-testid="stVideo"] {
-            margin-top: 0.35rem !important;
-            margin-bottom: 0.35rem !important;
-        }
+        /* Video & Metadata */
         iframe {
             border-radius: 12px !important;
-            border: 1px solid #e2e8f0 !important;
-            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+            border: 1px solid rgba(148, 163, 184, 0.22) !important;
         }
         .video-meta-bar {
             display: flex;
             align-items: center;
             justify-content: space-between;
             margin-top: 0.85rem;
-            margin-bottom: 0.75rem;
-            padding: 0.75rem 1rem;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
+            margin-bottom: 0.65rem;
+            padding: 0.72rem 1rem;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.2);
             border-radius: 10px;
             font-size: 0.82rem;
             color: var(--text-secondary);
         }
         .empty-dropzone {
-            background: rgba(248, 250, 252, 0.85);
-            border: 1.5px dashed #cbd5e1;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1.5px dashed rgba(99, 102, 241, 0.4);
             border-radius: 12px;
             padding: 2rem 1.35rem;
             text-align: center;
-            color: var(--text-secondary);
+            color: var(--text-muted);
             font-size: 0.88rem;
             margin-top: 0.4rem;
-            margin-bottom: 0.6rem;
         }
         .empty-dropzone strong {
             display: block;
-            color: var(--text-primary);
+            color: #f8fafc;
             font-size: 0.96rem;
             margin-bottom: 0.3rem;
         }
 
-        /* Status Bar */
+        /* Status & Answer Cards */
         .status-bar {
-            background: #f0fdfa;
-            border: 1px solid #99f6e4;
+            background: rgba(99, 102, 241, 0.14);
+            border: 1px solid rgba(99, 102, 241, 0.35);
             border-radius: 10px;
-            padding: 0.9rem 1.1rem;
+            padding: 0.88rem 1.1rem;
             margin: 1rem 0 0.75rem 0;
-            color: var(--accent-dark);
+            color: #a5b4fc;
             font-size: 0.88rem;
             font-weight: 500;
             display: flex;
@@ -325,7 +327,7 @@ st.markdown(
         .status-dot {
             height: 8px;
             width: 8px;
-            background-color: var(--accent-primary);
+            background-color: #22d3ee;
             border-radius: 50%;
             display: inline-block;
             animation: pulseDot 1.4s infinite ease-in-out;
@@ -335,28 +337,27 @@ st.markdown(
             50% { opacity: 1; transform: scale(1.15); }
         }
 
-        /* Response Card */
         .answer-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-left: 4px solid var(--accent-primary);
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-left: 4px solid #22d3ee;
             border-radius: 12px;
             padding: 1.3rem 1.45rem;
             margin: 1rem 0 0.85rem 0;
-            box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
         }
         .answer-question {
             font-size: 0.82rem;
             font-weight: 600;
-            color: var(--text-muted);
+            color: #94a3b8;
             margin-bottom: 0.6rem;
             padding-bottom: 0.5rem;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
         }
         .answer-body {
-            color: var(--text-primary);
+            color: #f1f5f9;
             font-size: 0.96rem;
-            line-height: 1.7;
+            line-height: 1.72;
         }
     </style>
     """,
@@ -374,28 +375,52 @@ def get_local_embeddings():
     )
 
 
-@st.cache_resource(show_spinner=False)
-def create_retriever(video_id: str):
-    api = YouTubeTranscriptApi()
+def fetch_transcript_from_supadata(video_id: str) -> str:
+    supadata_key = os.getenv("SUPADATA_API_KEY")
+    if not supadata_key:
+        return ""
     try:
-        transcript_list = api.fetch(video_id, languages=["hi", "en", "en-IN", "en-US", "hi-IN"])
-    except NoTranscriptFound:
-        transcript_list = api.list(video_id).find_transcript(["hi", "en", "en-IN", "en-US", "hi-IN"]).fetch()
+        res = requests.get(
+            f"https://api.supadata.ai/v1/youtube/transcript?videoId={video_id}&text=true",
+            headers={"x-api-key": supadata_key},
+            timeout=15,
+        )
+        if res.status_code == 200:
+            return res.json().get("content", "").strip()
+    except Exception:
+        pass
+    return ""
 
-    transcript = " ".join(chunk.text for chunk in transcript_list).strip()
+
+@st.cache_resource(show_spinner=False)
+def create_retriever(cache_key: str, video_id: str | None, manual_text: str = ""):
+    transcript = manual_text.strip()
+
+    # 1. Try Supadata API (bypasses Streamlit Cloud IP blocking)
+    if not transcript and video_id:
+        transcript = fetch_transcript_from_supadata(video_id)
+
+    # 2. Fallback to youtube-transcript-api (works locally & on unblocked IPs)
+    if not transcript and video_id:
+        api = YouTubeTranscriptApi()
+        try:
+            transcript_list = api.fetch(video_id, languages=["hi", "en", "en-IN", "en-US", "hi-IN"])
+        except NoTranscriptFound:
+            transcript_list = api.list(video_id).find_transcript(["hi", "en", "en-IN", "en-US", "hi-IN"]).fetch()
+        transcript = " ".join(chunk.text for chunk in transcript_list).strip()
+
     if not transcript:
-        raise ValueError("Transcript is empty for this video.")
+        raise ValueError("Transcript is empty or unavailable.")
 
     chunks = RecursiveCharacterTextSplitter(chunk_size=1200, chunk_overlap=200).create_documents([transcript])
     vector_store = FAISS.from_documents(chunks, get_local_embeddings())
-    # MMR search pulls diverse segments across the video so summary & takeaway queries succeed
     return vector_store.as_retriever(search_type="mmr", search_kwargs={"k": 8, "fetch_k": 20})
 
 
 def get_free_llm_pool():
     pool = []
     if os.getenv("GOOGLE_API_KEY"):
-        for model in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium"]:
+        for model in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"]:
             pool.append(ChatGoogleGenerativeAI(model=model, max_retries=1))
     if os.getenv("GROQ_API_KEY"):
         for model in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen/qwen3-32b", "gemma2-9b-it"]:
@@ -441,7 +466,7 @@ def render_answer_card(question_text: str, answer_text: str) -> str:
 # ==========================================
 # 3. SESSION STATE
 # ==========================================
-st.session_state.setdefault("active_video", None)
+st.session_state.setdefault("active_source", None)
 st.session_state.setdefault("qa_history", [])
 st.session_state.setdefault("preset_q", "")
 
@@ -456,12 +481,12 @@ st.markdown(
             <div class="brand-logo-text">IQ</div>
             <div>
                 <div class="brand-title">Transcript<span>IQ</span></div>
-                <div class="brand-sub">Bilingual Video Intelligence & Grounded Q&A Workspace</div>
+                <div class="brand-sub">Obsidian Edition · Bilingual Video Intelligence & Grounded Q&A</div>
             </div>
         </div>
         <div class="nav-pills">
-            <span class="nav-pill nav-pill-live"><span class="live-dot"></span>EN · HI Ready</span>
-            <span class="nav-pill">Multi-Model RAG</span>
+            <span class="nav-pill nav-pill-live"><span class="live-dot"></span>EN · HI Active</span>
+            <span class="nav-pill">Cloud + Fallback RAG</span>
         </div>
     </div>
     """,
@@ -477,7 +502,7 @@ left_col, right_col = st.columns([1, 1.2], gap="large")
 with left_col:
     with st.container(border=True):
         st.markdown(
-            '<div class="panel-header"><span class="panel-title">Video Source</span><span class="panel-step">Step 01</span></div>',
+            '<div class="panel-header"><span class="panel-title">Video & Transcript Source</span><span class="panel-step">Step 01</span></div>',
             unsafe_allow_html=True,
         )
         video_input = st.text_input(
@@ -486,18 +511,14 @@ with left_col:
         )
         video_id = extract_video_id(video_input)
 
-        if video_id != st.session_state.active_video:
-            st.session_state.active_video = video_id
-            st.session_state.qa_history = []
-            st.session_state.preset_q = ""
-
         if video_id:
             st.video(f"https://www.youtube.com/watch?v={video_id}")
+            mode_label = "Supadata Cloud API" if os.getenv("SUPADATA_API_KEY") else "Direct Transcript Fetch"
             st.markdown(
                 f"""
                 <div class="video-meta-bar">
                     <span>Source ID: <strong>{video_id}</strong></span>
-                    <span>Captions: <strong>English & Hindi</strong></span>
+                    <span>Mode: <strong>{mode_label}</strong></span>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -509,11 +530,29 @@ with left_col:
                 """
                 <div class="empty-dropzone">
                     <strong>No Media Loaded</strong>
-                    Paste any YouTube link or 11-character video ID above to initialize the workspace.
+                    Paste any YouTube link above, or expand the manual transcript box below if cloud IP is blocked.
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
+
+        with st.expander("Fallback: Paste Transcript Manually (Cloud IP Block Bypass)", expanded=False):
+            manual_transcript = st.text_area(
+                "Raw Transcript Text",
+                height=130,
+                placeholder="If YouTube blocks cloud server IPs, copy the transcript from YouTube and paste it here...",
+            )
+
+        source_signature = (
+            f"manual:{hashlib.md5(manual_transcript.strip().encode()).hexdigest()}"
+            if manual_transcript.strip()
+            else f"yt:{video_id}"
+        )
+
+        if source_signature != st.session_state.active_source:
+            st.session_state.active_source = source_signature
+            st.session_state.qa_history = []
+            st.session_state.preset_q = ""
 
 with right_col:
     with st.container(border=True):
@@ -522,7 +561,9 @@ with right_col:
             unsafe_allow_html=True,
         )
 
-        if video_id:
+        has_source = bool(video_id or manual_transcript.strip())
+
+        if has_source:
             p1, p2, p3 = st.columns(3)
             with p1:
                 if st.button("Summary", type="secondary"):
@@ -554,29 +595,29 @@ with right_col:
 
         if submit_clicked:
             st.session_state.preset_q = ""
-            if not video_id or not question.strip():
-                st.warning("Please provide both a valid YouTube source and a question.")
+            if not has_source or not question.strip():
+                st.warning("Please provide a YouTube link (or paste a transcript) along with your question.")
             else:
                 llm_pool = get_free_llm_pool()
                 if not llm_pool:
-                    st.error("Add at least one API key (`GOOGLE_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY`) in `.env`.")
+                    st.error("Add at least one API key (`GOOGLE_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY`) in `.env` or Streamlit Secrets.")
                     st.stop()
 
                 status_box = st.empty()
                 status_box.markdown(
-                    '<div class="status-bar"><span class="status-dot"></span>Indexing video transcript...</div>',
+                    '<div class="status-bar"><span class="status-dot"></span>Indexing transcript & building vector store...</div>',
                     unsafe_allow_html=True,
                 )
 
                 try:
-                    retriever = create_retriever(video_id)
+                    retriever = create_retriever(source_signature, video_id, manual_transcript)
                 except TranscriptsDisabled:
                     status_box.empty()
-                    st.error("Captions are disabled for this video.")
+                    st.error("Captions are disabled for this video. Please paste the transcript manually in Step 01.")
                     st.stop()
                 except NoTranscriptFound:
                     status_box.empty()
-                    st.error("No English or Hindi captions were found for this video.")
+                    st.error("No English or Hindi captions were found. Try pasting the transcript manually in Step 01.")
                     st.stop()
                 except VideoUnavailable:
                     status_box.empty()
@@ -584,7 +625,13 @@ with right_col:
                     st.stop()
                 except Exception as e:
                     status_box.empty()
-                    st.error(f"Transcript error: {e}")
+                    err_msg = str(e)
+                    if "blocked" in err_msg.lower() or "ip" in err_msg.lower():
+                        st.error(
+                            "YouTube blocked this cloud server's IP address. Add `SUPADATA_API_KEY` in Secrets OR expand **Fallback: Paste Transcript Manually** in Step 01."
+                        )
+                    else:
+                        st.error(f"Transcript error: {err_msg}")
                     st.stop()
 
                 status_box.markdown(
